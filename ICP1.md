@@ -1,6 +1,6 @@
 Welcome to the CS490 wiki!
 
-![](C:\Users\mannix\Desktop\image0.jpg)
+https://media.discordapp.net/attachments/725846964591132802/727319058906611762/image0.jpg?width=508&height=677
 
 void setup() {
   pinMode(1, OUTPUT);
