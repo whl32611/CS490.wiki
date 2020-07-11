@@ -1,18 +1,9 @@
 Welcome to the CS490 wiki!
 # Description
 Create a simple blinking circuit using an Arduino Uno.
-
-***
 # Setup Picture
-
-***
-
-
 https://media.discordapp.net/attachments/725846964591132802/727319058906611762/image0.jpg?width=508&height=677
 # Code
-
-***
-
 void setup() {
   pinMode(1, OUTPUT);
   pinMode(2, OUTPUT);
