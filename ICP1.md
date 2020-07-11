@@ -1,6 +1,17 @@
 Welcome to the CS490 wiki!
+# Description
+Create a simple blinking circuit using an Arduino Uno.
+
+***
+# Setup Picture
+
+***
+
 
 https://media.discordapp.net/attachments/725846964591132802/727319058906611762/image0.jpg?width=508&height=677
+# Code
+
+***
 
 void setup() {
   pinMode(1, OUTPUT);
@@ -31,4 +42,8 @@ void loop() {
   delay(100);
   }
 }
-This lesson is a good introduction to working with an Arduino, breadboard, LEDs, and other components. It is good practice for physical debugging and coding.
+# Lessons Learned
+* Arduino
+* breadboard
+* LEDs
+* It is good practice for physical debugging and coding.
