@@ -1,88 +1,111 @@
-Description: This Arduino project gathers temperature and humidity data using a DHT11 sensor. It sends the data to Thinkspeak.com over WiFi.
+# Description
+In this project we will be creating a weather station that uploads data to the internet through ThingSpeak.
 
-Materials used:
+# Setup Picture
+https://drive.google.com/file/d/1EP1HWczjteqY0iog9CMKSygQXmnKlYMi/view?usp=sharing
 
-Arduino Mega 2560 (Part 1)
-ESP32-WROVER
-DHT11 sensor
-Assorted DuPont cables
-LCD
-3x 4-input bi-directional 3.3v to 5v level converters
-10K potentiometer
-220 ohm resistor
-Solderless breadboard
-Code Snippets
+# Video
+https://drive.google.com/file/d/15C8MBy796nWoXJ8VcX4HEtXKHS1ULYNA/view
 
-#include <DHT.h>
-#include <LiquidCrystal.h>
-#include <RestClient.h>
+# Code
+#include "DHT.h" #define DHTPIN A2 #define DHTTYPE DHT11 #include <HP20x_dev.h> #include <KalmanFilter.h> #include "Arduino.h" #include "Wire.h" #include <SoftwareSerial.h> #define RX 2 #define TX 3 #include "ThingSpeak.h"
 
-RestClient rest = RestClient("api.thingspeak.com", 443);
+String AP = "the penthousepenthouse"; // AP NAME String PASS = "peeondafloor"; // AP PASSWORD String API = "OT56T32HV9Z1X3UJ"; // Write API KEY String HOST = "api.thingspeak.com"; String PORT = "80"; String field = "field1"; int countTrueCommand; int countTimeCommand; boolean found = false; int valSensor = 1; SoftwareSerial esp8266(RX,TX);
 
-// pins
-const int dhtp = 23, rs = 22, en = 21, 
-  d0 = 19, d1 = 18, d2 = 14, d3 = 26,
-  d4 = 27, d5 = 12, d6 = 13, d7 = 15;
-  
-DHT dht(dhtp, DHT11);
-LiquidCrystal lcd(rs, en, d0, d1, d2, d3, d4, d5, d6, d7);
+unsigned char ret = 0;
 
-void setup()
+/* Instance */ KalmanFilter t_filter; //temperature filter KalmanFilter p_filter; //pressure filter KalmanFilter a_filter; //altitude filter
+
+DHT dht(DHTPIN, DHTTYPE);
+
+void setup() {
+
+Serial.begin(9600); Serial.println("The Weather Station"); esp8266.begin(115200); // sendCommand("AT",5,"OK"); // sendCommand("AT+CWMODE=1",5,"OK"); // sendCommand("AT+CWJAP=""+ AP +"",""+ PASS +""",20,"OK");
+
+{ HP20x.begin(); delay(100);
+
+/* Determine HP20x_dev is available or not*/
+ret = HP20x.isAvailable();
+if (OK_HP20X_DEV == ret)
 {
-    dht.begin();
-    lcd.begin(16, 2);
-
-    lcd.setCursor(0, 0);
-    lcd.print("Connecting...");
-    rest.begin("Enter network name", "Enter network password");
-
-    lcd.setCursor(0, 0);
-    lcd.print("Connected!");
-    delay(1000);
+  Serial.println("HP20x is good.\n");
+}
+else
+{
+  Serial.println("HP20x is bad.\n");
+}
 }
 
-void loop()
-{    
-    // Read sensors
-    float humidity = dht.readHumidity();
-    float temperature = dht.readTemperature() * 9.0f / 5 + 32;
-    
-    // Print to LCD
-    lcd.setCursor(0, 0);
-    lcd.print("Humidity:");
-    lcd.print(humidity);
-    lcd.print("%");
-
-    lcd.setCursor(0, 1);
-    lcd.print("Temp:");
-    lcd.print(temperature);
-    lcd.print(" F");
-
-    // Upload to the internet
-    // Enter url with API key
-    String url = "/update?api_key=(Enter API Key)&field1=";
-    url += humidity;
-    url += "&field2=";
-    url += temperature;
-    int statusCode = rest.get(url.c_str());
-
-    if (statusCode != 200) {
-      delay(1000);
-      lcd.clear();
-      lcd.setCursor(0, 0);
-      lcd.print("Error: ");
-      lcd.print(statusCode);
-      delay(1000);
-    } else {
-      delay(2000);
-    }
 }
-Github repository
 
-Screenshots DHT11 with LCD and ESP32 Temperature (F) and humidity (%) Thinkspeak data
+void loop() { valSensor = getSensorData(); String getData = "GET /update?api_key="+ API +"&"+ field +"="+String(valSensor); sendCommand("AT+CIPMUX=1",5,"OK"); sendCommand("AT+CIPSTART=0,"TCP",""+ HOST +"","+ PORT,15,"OK"); sendCommand("AT+CIPSEND=0," +String(getData.length()+4),4,">"); esp8266.println(getData);delay(1500);countTrueCommand++; sendCommand("AT+CIPCLOSE=0",5,"OK"); }
 
-Learnings from the Lesson: This lesson required more knowledge of digital electronics and IoT than the first lesson. Also learned how to use LCD displays and a REST API library. Establishing a Wi-Fi connection is tricky - it needed to be a lot closer to the wireless access point for it to work.
+int getSensorData(){ return random(1000); // Replace with your own sensor code }
 
-Limitations: When working with chips like the ESP32, not all pins are able to be used as GPIO since on-board peripherals conflict with the pins. So, without testing equipment (like a logic probe or logic analyzer), it requires more trial and error which can take up hours for beginner.
+void sendCommand(String command, int maxTime, char readReplay[]) { Serial.print(countTrueCommand); Serial.print(". at command => "); Serial.print(command); Serial.print(" "); while(countTimeCommand < (maxTime*1)) { esp8266.println(command);//at+cipsend if(esp8266.find(readReplay))//ok { found = true; break; }
 
-References: DHT11 basic code is provided by lesson.
+countTimeCommand++;
+}
+
+if(found == true) { Serial.println("OYI"); countTrueCommand++; countTimeCommand = 0; }
+
+if(found == false) { Serial.println("Fail"); countTrueCommand = 0; countTimeCommand = 0; }
+
+found = false;
+
+{ ///// UV////////////////////////////////
+  int sensorValue;
+  long  sum = 0;
+  for (int i = 0; i < 1024; i++) // accumulate readings for 1024 times
+  {
+    sensorValue = analogRead(A0);
+    sum = sensorValue + sum;
+    delay(2);
+  }
+  long meanVal = sum / 1024; // get mean value
+  Serial.print("The current UV index is:");
+  Serial.print((meanVal * 1000 / 4.3 - 83) / 21); // get a detailed calculating expression for UV index in schematic files.
+  Serial.print("\n");
+  delay(20);
+}/////////////////////////////////////
+
+
+{ ////////////////////////////////////////////////////////////////
+  delay(2000);
+  float h = dht.readHumidity();
+  float t = dht.readTemperature();
+  float f = dht.readTemperature(true);
+
+  if (isnan(h) || isnan(t) || isnan(f)) {
+    Serial.println("Failed to read from DHT sensor!");
+    return;
+  }
+
+  float hif = dht.computeHeatIndex(f, h);
+  float hic = dht.computeHeatIndex(t, h, false);
+
+  Serial.print("Humidity: ");
+  Serial.print(h);
+  Serial.print(" %\t");
+  Serial.print("Temperature: ");
+  Serial.print(t);
+  Serial.print(" *C ");
+  Serial.print(f);
+  Serial.print(" *F\t");
+  Serial.print("Heat index: ");
+  Serial.print(hic);
+  Serial.print(" *C ");
+  Serial.print(hif);
+  Serial.println(" *F");
+  ThingSpeak.setField(1,h);
+  ThingSpeak.setField(2,t);
+  ThingSpeak.setField(3,f);
+  ThingSpeak.setField(4,hic);
+  ThingSpeak.setField(5,hif);
+}
+}
+
+# Lessons Learned
+The importance of Arduino Libraries
+ThingSpeak Interface
+The importance of writing short code (limited Uno Memory)
