@@ -1,3 +1,7 @@
+#description
+In this project we will be creating an air quality meter that uploads data to the internet through ThingSpeak while displaying it on a LCD.
+#Code:
+
 #include <DHT.h>
 #include <LiquidCrystal.h>
 #include <RestClient.h>
