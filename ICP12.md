@@ -1,9 +1,9 @@
 # Task
 Use the Raspberry Pi and Tenor Flow to do audio detection
 
-#Screen Shots https://drive.google.com/file/d/1Z_EUAC_3_zGAp7k8r-xF3SEkI5HU0Iun/view?usp=sharing
+# Screen Shots https://drive.google.com/file/d/1Z_EUAC_3_zGAp7k8r-xF3SEkI5HU0Iun/view?usp=sharing
 
-#Code import sys, pandas, numpy, librosa from os import path
+# Code import sys, pandas, numpy, librosa from os import path
 
 base = "/media/pi/USB DISK/UrbanSound8K"; metadata = pandas.read_csv(path.join(base, "metadata/UrbanSound8K.csv")) audio = path.join(base, "audio")
 
